@@ -1,0 +1,27 @@
+:root{color-scheme:light;--bg:#f4f5f8;--card:#fff;--ink:#161b2e;--mute:#5f667a;--line:#e1e4ec;--red:#d51212;--ok:#12813f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Hind Siliguri",system-ui,sans-serif}
+header{background:var(--card);border-bottom:1px solid var(--line);box-shadow:0 2px 0 var(--red)}
+header a{display:flex;align-items:center;gap:12px;max-width:960px;margin:auto;padding:10px 16px;color:inherit;text-decoration:none;font:italic 900 24px system-ui}
+header img{height:40px}
+main{max-width:960px;margin:auto;padding:20px 16px 40px}
+.narrow{max-width:560px}
+h1{font-size:26px;line-height:1.3;margin:6px 0 14px}h2{font-size:18px;margin:0 0 8px}
+.notice{border-left:4px solid var(--red);background:var(--card);padding:10px 14px;margin-bottom:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;color:inherit;text-decoration:none;font-weight:700}
+.item:hover{border-color:var(--red)}.item span{display:block;padding:10px 12px}
+.thumb{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px}
+.thumb.logo{object-fit:contain;padding:14px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:16px}
+.btn{display:block;width:100%;margin-top:10px;padding:13px 16px;border:0;border-radius:10px;font:inherit;font-weight:700;text-align:center;text-decoration:none;color:#fff;background:var(--red);cursor:pointer}
+.alt{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.done{background:var(--ok)}
+.btn:disabled:not(.done){background:#e6e8ee;color:#6b7183;cursor:default}
+.bar{height:6px;background:var(--line);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
+.msg{color:var(--mute);font-size:14px;margin:12px 0 0;white-space:pre-line}
+label{display:block;font-weight:700;margin-top:12px}
+input,textarea{width:100%;margin-top:4px;padding:10px;border:1px solid #c6cad6;border-radius:8px;font:inherit;background:#fff;color:var(--ink)}
+.row{display:flex;gap:10px}
+iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:10px}
+:focus-visible{outline:3px solid #2457d6;outline-offset:2px}

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AR Flash অ্যাডমিন</title>
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><a href="index.html"><img src="logo.png" alt="">AR Flash</a></header>
+<main class="narrow">
+<h1>অ্যাডমিন প্যানেল</h1>
+<div class="box" id="login">
+<label>GitHub ইউজারনেম<input id="owner" autocomplete="username"></label>
+<label>রিপোজিটরির নাম<input id="repo"></label>
+<label>GitHub টোকেন<input id="token" type="password" autocomplete="current-password"></label>
+<button class="btn" id="go">লগইন করুন</button>
+</div>
+<div id="panel" hidden>
+<div class="box">
+<label>নোটিশ<input id="notice"></label>
+<label>প্রতি স্টেপে অপেক্ষা (5–10 সেকেন্ড)<input id="wait" type="number" min="5" max="10"></label>
+</div>
+<div id="list"></div>
+<button class="btn alt" id="add">নতুন ফাইল যোগ করুন</button>
+<button class="btn done" id="save">পাবলিশ করুন</button>
+</div>
+<p class="msg" id="msg" role="status"></p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let data,sha,busy=false;
+const say=t=>$("msg").textContent=t;
+const host=location.hostname;
+if(host.endsWith(".github.io")){$("owner").value=host.split(".")[0];$("repo").value=location.pathname.split("/").length>2?location.pathname.split("/")[1]:host}
+const api=(path,opt={})=>fetch(`https://api.github.com/repos/${$("owner").value.trim()}/${$("repo").value.trim()}${path}`,{cache:"no-store",...opt,headers:{Authorization:"Bearer "+$("token").value.trim(),Accept:"application/vnd.github+json"}});
+const dec=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g,"")),c=>c.charCodeAt(0)));
+const enc=s=>{let b="";new TextEncoder().encode(s).forEach(c=>b+=String.fromCharCode(c));return btoa(b)};
+const vid=s=>(s.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/)||[,s.trim()])[1];
+
+$("go").onclick=async()=>{
+  say("যাচাই হচ্ছে…");
+  try{
+    if(!(await api("")).ok)return say("লগইন হয়নি। ইউজারনেম, রিপোজিটরি ও টোকেন মিলিয়ে দেখুন।");
+    const r=await api("/contents/data.json");
+    if(!r.ok&&r.status!==404)return say("data.json পড়া যায়নি। টোকেনের Contents পারমিশন দেখুন।");
+    data={notice:"",wait:7,items:[]};sha=undefined;
+    if(r.ok){const f=await r.json();sha=f.sha;
+      if(f.size&&!f.content)return say("data.json 1MB-এর বেশি। ছবির বদলে ছবির লিঙ্ক ব্যবহার করুন।");
+      data=JSON.parse(dec(f.content))}
+    $("notice").value=data.notice;$("wait").value=data.wait;
+    $("login").hidden=true;$("panel").hidden=false;say("");draw();
+  }catch(e){say("সংযোগ হয়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।")}
+};
+function field(box,item,key,title,type="input"){
+  const l=document.createElement("label"),i=document.createElement(type);
+  i.value=key==="steps"?item.steps.join("\n"):item[key]||"";
+  if(key==="steps")i.rows=8;
+  i.oninput=()=>item[key]=key==="steps"?i.value.split("\n"):i.value;
+  l.append(title,i);box.append(l);return i;
+}
+function draw(){
+  $("list").textContent="";
+  data.items.forEach((item,n)=>{
+    const box=document.createElement("div");box.className="box";
+    field(box,item,"name","ফাইলের নাম");
+    const img=field(box,item,"image","ছবির লিঙ্ক, অথবা নিচে থেকে ছবি বাছুন");
+    const up=document.createElement("input");up.type="file";up.accept="image/*";
+    up.onchange=async()=>{try{
+      const b=await createImageBitmap(up.files[0]),c=document.createElement("canvas"),s=Math.min(1,480/b.width);
+      c.width=b.width*s;c.height=b.height*s;c.getContext("2d").drawImage(b,0,0,c.width,c.height);
+      item.image=img.value=c.toDataURL("image/webp",.75);say("ছবি যোগ হয়েছে।");
+    }catch(e){say("এই ছবিটি খোলা যায়নি।")}};
+    box.append(up);
+    field(box,item,"video","YouTube ভিডিও লিঙ্ক");
+    field(box,item,"steps","স্টেপ লিঙ্ক (প্রতি লাইনে একটি)","textarea");
+    field(box,item,"download","ডাউনলোড লিঙ্ক");
+    const del=document.createElement("button");del.className="btn alt";del.textContent="এই ফাইল মুছুন";
+    let sure=false;
+    del.onclick=()=>{if(!sure){sure=true;del.textContent="নিশ্চিত হলে আবার চাপুন";return}data.items.splice(n,1);draw()};
+    box.append(del);$("list").append(box);
+  });
+}
+$("add").onclick=()=>{data.items.push({id:"f"+Date.now().toString(36),name:"",image:"",video:"",steps:[],download:""});draw()};
+$("save").onclick=async()=>{
+  if(busy)return;
+  data.notice=$("notice").value.trim();
+  data.wait=Math.min(10,Math.max(5,+$("wait").value||7));
+  for(const i of data.items){
+    i.name=i.name.trim();i.video=vid(i.video||"");i.download=i.download.trim();
+    i.steps=i.steps.map(s=>s.trim()).filter(Boolean);
+    if(!i.name)return say("প্রতিটি ফাইলের নাম দিন।");
+    if([...i.steps,i.download].some(u=>u&&!/^https?:\/\//i.test(u)))return say(`"${i.name}": সব লিঙ্ক https:// দিয়ে শুরু হতে হবে।`);
+  }
+  const text=JSON.stringify(data,null,1);
+  if(text.length>900000)return say("ডেটা বেশি বড়। কিছু ছবির বদলে ছবির লিঙ্ক দিন।");
+  busy=true;say("পাবলিশ হচ্ছে…");
+  try{
+    const r=await api("/contents/data.json",{method:"PUT",body:JSON.stringify({message:"Update from admin",content:enc(text),sha})});
+    if(r.ok){sha=(await r.json()).content.sha;say("পাবলিশ হয়েছে। সাইটে দেখা যেতে 1–2 মিনিট লাগতে পারে।")}
+    else say("পাবলিশ হয়নি। পেজ রিফ্রেশ করে আবার লগইন করুন, আর টোকেনের Read and write পারমিশন দেখুন।");
+  }catch(e){say("সংযোগ হয়নি। আবার চেষ্টা করুন।")}
+  busy=false;
+};
+</script>
+</body>
+</html>

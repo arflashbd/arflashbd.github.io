@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AR Flash</title>
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><a href="index.html"><img src="logo.png" alt="">AR Flash</a></header>
+<main id="app"></main>
+<script>
+const app=document.getElementById("app");
+let data={notice:"",wait:7,items:[]},pending=null,message="";
+const mem={};
+const get=id=>{if(!(id in mem)){try{mem[id]=+localStorage.getItem("arf_"+id)||0}catch(e){mem[id]=0}}return mem[id]};
+const set=(id,n)=>{mem[id]=n;try{localStorage.setItem("arf_"+id,n)}catch(e){}};
+const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+const safe=u=>/^https?:\/\//i.test(u||"");
+const thumb=i=>el("img",{src:i.image||"logo.png",alt:"",className:"thumb"+(i.image?"":" logo")});
+const link=(text,href,cls="")=>el("a",{className:"btn "+cls,textContent:text,href,target:"_blank",rel:"noopener"});
+
+function render(){
+  app.textContent="";app.className="";
+  const item=data.items.find(i=>i.id===location.hash.slice(1));
+  if(!item){
+    if(data.notice)app.append(el("div",{className:"notice"},data.notice));
+    app.append(data.items.length
+      ?el("div",{className:"grid"},...data.items.map(i=>el("a",{className:"item",href:"#"+i.id},thumb(i),el("span",{},i.name))))
+      :el("p",{className:"msg"},"নতুন ফাইল শিগগিরই আসছে।"));
+    return;
+  }
+  app.className="narrow";
+  const steps=item.steps.filter(safe),done=Math.min(get(item.id),steps.length),wait=data.wait;
+  const copy=el("button",{className:"btn alt",textContent:"লিঙ্ক কপি করুন",onclick:()=>navigator.clipboard.writeText(location.href).then(()=>copy.textContent="কপি হয়েছে",()=>copy.textContent="অ্যাড্রেস বার থেকে কপি করুন")});
+  const bar=el("i");bar.style.width=(steps.length?done/steps.length*100:100)+"%";
+  const box=el("div",{className:"box"},el("h2",{},`ডাউনলোড (${done}/${steps.length})`),el("div",{className:"bar"},bar));
+  steps.forEach((url,n)=>{
+    if(n===done){
+      const a=link(`স্টেপ ${n+1} খুলুন`,url);
+      a.onclick=()=>{pending={id:item.id,n,start:Date.now(),left:false}};
+      box.append(a);
+    }else box.append(el("button",{className:"btn"+(n<done?" done":""),disabled:true,textContent:`স্টেপ ${n+1} ${n<done?"সম্পন্ন":"লক"}`}));
+  });
+  if(done>=steps.length)box.append(safe(item.download)?link("ডাউনলোড করুন",item.download,"done"):el("p",{className:"msg"},"ডাউনলোড লিঙ্ক শিগগিরই যোগ হবে।"));
+  else box.append(el("p",{className:"msg",role:"status"},message||`স্টেপে চাপ দিন, ${wait} সেকেন্ড পরে ফিরে আসুন।`));
+  app.append(el("h1",{},item.name),thumb(item),copy,box);
+  if(item.video)app.append(el("div",{className:"box"},el("h2",{},"সেটআপ ভিডিও"),el("iframe",{src:"https://www.youtube.com/embed/"+encodeURIComponent(item.video),allowFullscreen:true,title:"সেটআপ ভিডিও"})));
+}
+document.addEventListener("visibilitychange",()=>{
+  if(!pending)return;
+  if(document.hidden){pending.left=true;return}
+  if(!pending.left)return;
+  if(Date.now()-pending.start>=data.wait*1000){set(pending.id,pending.n+1);message=""}
+  else message=`${data.wait} সেকেন্ড পূর্ণ হয়নি। স্টেপটি আবার খুলুন।`;
+  pending=null;render();
+});
+addEventListener("hashchange",()=>{message="";pending=null;render();scrollTo(0,0)});
+fetch("data.json?t="+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{data=d;render()})
+  .catch(()=>app.textContent="তথ্য লোড হয়নি। পেজটি রিফ্রেশ করুন।");
+</script>
+</body>
+</html>
