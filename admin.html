@@ -8,9 +8,9 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;700&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
-<header><a href="index.html"><img src="logo.png" alt="">AR Flash</a></header>
-<main class="narrow">
+<body class="admin">
+<header class="top"><a class="brand" href="index.html"><span class="logobox"><img src="logo.png" alt=""></span><b>AR Flash</b></a></header>
+<main>
 <h1>অ্যাডমিন প্যানেল</h1>
 <div class="box" id="login">
 <label>GitHub ইউজারনেম<input id="owner" autocomplete="username"></label>
@@ -23,6 +23,15 @@
 <label>নোটিশ<input id="notice"></label>
 <label>প্রতি স্টেপে অপেক্ষা (5–10 সেকেন্ড)<input id="wait" type="number" min="5" max="10"></label>
 </div>
+<div class="box">
+<label>ক্যাটাগরি (কমা দিয়ে আলাদা করুন)<input id="cats"></label>
+<label>Telegram চ্যানেল লিঙ্ক<input id="l_telegram" type="url"></label>
+<label>WhatsApp চ্যানেল লিঙ্ক<input id="l_whatsapp" type="url"></label>
+<label>Facebook লিঙ্ক<input id="l_facebook" type="url"></label>
+<label>YouTube চ্যানেল লিঙ্ক<input id="l_youtube" type="url"></label>
+<label>Chat লিঙ্ক (গ্রুপ বা ইনবক্স)<input id="l_chat" type="url"></label>
+<label>TikTok লিঙ্ক<input id="l_tiktok" type="url"></label>
+</div>
 <div id="list"></div>
 <button class="btn alt" id="add">নতুন ফাইল যোগ করুন</button>
 <button class="btn done" id="save">পাবলিশ করুন</button>
@@ -32,6 +41,7 @@
 <script>
 const $=id=>document.getElementById(id);
 let data,sha,busy=false;
+const LINKS=["telegram","whatsapp","facebook","youtube","chat","tiktok"];
 const say=t=>$("msg").textContent=t;
 const host=location.hostname;
 if(host.endsWith(".github.io")){$("owner").value=host.split(".")[0];$("repo").value=location.pathname.split("/").length>2?location.pathname.split("/")[1]:host}
@@ -51,6 +61,9 @@ $("go").onclick=async()=>{
       if(f.size&&!f.content)return say("data.json 1MB-এর বেশি। ছবির বদলে ছবির লিঙ্ক ব্যবহার করুন।");
       data=JSON.parse(dec(f.content))}
     $("notice").value=data.notice;$("wait").value=data.wait;
+    data.categories=data.categories||[];data.links=data.links||{};
+    $("cats").value=data.categories.join(", ");
+    LINKS.forEach(k=>$("l_"+k).value=data.links[k]||"");
     $("login").hidden=true;$("panel").hidden=false;say("");draw();
   }catch(e){say("সংযোগ হয়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।")}
 };
@@ -66,6 +79,13 @@ function draw(){
   data.items.forEach((item,n)=>{
     const box=document.createElement("div");box.className="box";
     field(box,item,"name","ফাইলের নাম");
+    field(box,item,"category","ক্যাটাগরি (উপরের তালিকার যেকোনো একটি)");
+    field(box,item,"desc","বিবরণ","textarea");
+    [["isNew","NEW ব্যাজ দেখান"],["updating","আপডেট চলছে (বন্ধ রাখুন)"]].forEach(([key,title])=>{
+      const l=document.createElement("label"),c=document.createElement("input");
+      l.className="check";c.type="checkbox";c.checked=!!item[key];c.onchange=()=>item[key]=c.checked;
+      l.append(c,title);box.append(l);
+    });
     const img=field(box,item,"image","ছবির লিঙ্ক, অথবা নিচে থেকে ছবি বাছুন");
     const up=document.createElement("input");up.type="file";up.accept="image/*";
     up.onchange=async()=>{try{
@@ -88,7 +108,15 @@ $("save").onclick=async()=>{
   if(busy)return;
   data.notice=$("notice").value.trim();
   data.wait=Math.min(10,Math.max(5,+$("wait").value||7));
+  data.categories=$("cats").value.split(",").map(s=>s.trim()).filter(Boolean);
+  data.links={};
+  for(const k of LINKS){
+    const u=$("l_"+k).value.trim();
+    if(u&&!/^https?:\/\//i.test(u))return say(k+": লিঙ্ক https:// দিয়ে শুরু হতে হবে।");
+    data.links[k]=u;
+  }
   for(const i of data.items){
+    i.category=(i.category||"").trim();
     i.name=i.name.trim();i.video=vid(i.video||"");i.download=i.download.trim();
     i.steps=i.steps.map(s=>s.trim()).filter(Boolean);
     if(!i.name)return say("প্রতিটি ফাইলের নাম দিন।");

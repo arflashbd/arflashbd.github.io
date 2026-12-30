@@ -2,70 +2,45 @@
 <html lang="bn">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>AR Flash</title>
 <link rel="icon" href="logo.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Roboto:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 <link rel="stylesheet" href="style.css">
+<script>try{if(localStorage.getItem("arf_dark")==="1")document.documentElement.classList.add("dark")}catch(e){}</script>
 </head>
 <body>
-<header><a href="index.html"><img src="logo.png" alt="">AR Flash</a></header>
-<section class="ad-area" aria-label="বিজ্ঞাপন">
+<header class="top" id="top">
+  <a class="brand" href="#"><span class="logobox"><img src="logo.png" alt=""></span><b>AR Flash</b><i class="fa-solid fa-circle-check tick"></i></a>
+  <button class="round" id="gear" aria-label="Settings" aria-expanded="false"><i class="fa-solid fa-gear"></i></button>
+</header>
+
+<div class="panel" id="panel" hidden>
+  <label class="search"><i class="fa-solid fa-magnifying-glass"></i><input id="search" type="search" placeholder="Search..."></label>
+  <div class="two">
+    <button class="tile" id="dark"><span class="dot sun"><i class="fa-solid fa-sun"></i></span><em>Dark mode</em></button>
+    <button class="tile" id="langBtn"><span class="dot globe"><i class="fa-solid fa-globe"></i></span><em>Language</em></button>
+  </div>
+  <div id="langs" hidden><button data-lang="en">English</button><button data-lang="bn">বাংলা</button></div>
+  <hr>
+  <div class="two" id="socials"></div>
+</div>
+
+<main id="app"></main>
+
+<section class="ad-area" id="ad" aria-label="বিজ্ঞাপন">
   <p class="ad-label">বিজ্ঞাপন</p>
-  <script async fetchpriority="high" data-cfasync="false"
-    src="https://bellnewyork.org/21/e9a4fbb1038ab709381879906b339fcc"></script>
   <div id="container-e9a4fbb1038ab709381879906b339fcc"></div>
 </section>
-<main id="app"></main>
-<script>
-const app=document.getElementById("app");
-let data={notice:"",wait:7,items:[]},pending=null,message="";
-const mem={};
-const get=id=>{if(!(id in mem)){try{mem[id]=+localStorage.getItem("arf_"+id)||0}catch(e){mem[id]=0}}return mem[id]};
-const set=(id,n)=>{mem[id]=n;try{localStorage.setItem("arf_"+id,n)}catch(e){}};
-const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
-const safe=u=>/^https?:\/\//i.test(u||"");
-const thumb=i=>el("img",{src:i.image||"logo.png",alt:"",className:"thumb"+(i.image?"":" logo")});
-const link=(text,href,cls="")=>el("a",{className:"btn "+cls,textContent:text,href,target:"_blank",rel:"noopener"});
+<script async fetchpriority="high" data-cfasync="false"
+  src="https://bellnewyork.org/21/e9a4fbb1038ab709381879906b339fcc"></script>
 
-function render(){
-  app.textContent="";app.className="";
-  const item=data.items.find(i=>i.id===location.hash.slice(1));
-  if(!item){
-    if(data.notice)app.append(el("div",{className:"notice"},data.notice));
-    app.append(data.items.length
-      ?el("div",{className:"grid"},...data.items.map(i=>el("a",{className:"item",href:"#"+i.id},thumb(i),el("span",{},i.name))))
-      :el("p",{className:"msg"},"নতুন ফাইল শিগগিরই আসছে।"));
-    return;
-  }
-  app.className="narrow";
-  const steps=item.steps.filter(safe),done=Math.min(get(item.id),steps.length),wait=data.wait;
-  const copy=el("button",{className:"btn alt",textContent:"লিঙ্ক কপি করুন",onclick:()=>navigator.clipboard.writeText(location.href).then(()=>copy.textContent="কপি হয়েছে",()=>copy.textContent="অ্যাড্রেস বার থেকে কপি করুন")});
-  const bar=el("i");bar.style.width=(steps.length?done/steps.length*100:100)+"%";
-  const box=el("div",{className:"box"},el("h2",{},`ডাউনলোড (${done}/${steps.length})`),el("div",{className:"bar"},bar));
-  steps.forEach((url,n)=>{
-    if(n===done){
-      const a=link(`স্টেপ ${n+1} খুলুন`,url);
-      a.onclick=()=>{pending={id:item.id,n,start:Date.now(),left:false}};
-      box.append(a);
-    }else box.append(el("button",{className:"btn"+(n<done?" done":""),disabled:true,textContent:`স্টেপ ${n+1} ${n<done?"সম্পন্ন":"লক"}`}));
-  });
-  if(done>=steps.length)box.append(safe(item.download)?link("ডাউনলোড করুন",item.download,"done"):el("p",{className:"msg"},"ডাউনলোড লিঙ্ক শিগগিরই যোগ হবে।"));
-  else box.append(el("p",{className:"msg",role:"status"},message||`স্টেপে চাপ দিন, ${wait} সেকেন্ড পরে ফিরে আসুন।`));
-  app.append(el("h1",{},item.name),thumb(item),copy,box);
-  if(item.video)app.append(el("div",{className:"box"},el("h2",{},"সেটআপ ভিডিও"),el("iframe",{src:"https://www.youtube.com/embed/"+encodeURIComponent(item.video),allowFullscreen:true,title:"সেটআপ ভিডিও"})));
-}
-document.addEventListener("visibilitychange",()=>{
-  if(!pending)return;
-  if(document.hidden){pending.left=true;return}
-  if(!pending.left)return;
-  if(Date.now()-pending.start>=data.wait*1000){set(pending.id,pending.n+1);message=""}
-  else message=`${data.wait} সেকেন্ড পূর্ণ হয়নি। স্টেপটি আবার খুলুন।`;
-  pending=null;render();
-});
-addEventListener("hashchange",()=>{message="";pending=null;render();scrollTo(0,0)});
-fetch("data.json?t="+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{data=d;render()})
-  .catch(()=>app.textContent="তথ্য লোড হয়নি। পেজটি রিফ্রেশ করুন।");
-</script>
+<div class="float" id="float">
+  <div class="chatrow"><span class="bubble">Chat</span><button class="fab chat" id="fchat" aria-label="Chat"><i class="fa-solid fa-comment-dots"></i></button></div>
+  <button class="fab tg" id="ftg" aria-label="Telegram"><i class="fa-brands fa-telegram"></i></button>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+<script src="app.js"></script>
 </body>
 </html>
